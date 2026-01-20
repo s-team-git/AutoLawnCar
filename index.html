@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>面向草坪环境的小车自动驾驶技术研究</title>
+    <meta name="description" content="基于扩散策略与BEV投影的自主探索与建图">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #7c3aed;
+            --accent: #06b6d4;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --bg: #ffffff;
+            --bg-alt: #f8fafc;
+            --border: #e5e7eb;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.7;
+            color: var(--text);
+            background: var(--bg);
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            z-index: 1000;
+            padding: 0.75rem 0;
+        }
+
+        nav .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        nav .logo {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--primary);
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        nav a:hover {
+            color: var(--primary);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 8rem 2rem 4rem;
+            text-align: center;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+        }
+
+        .hero-content {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .hero h1 {
+            font-size: 2.75rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+        }
+
+        .hero .subtitle {
+            font-size: 1.35rem;
+            color: var(--text-light);
+            margin-bottom: 2rem;
+        }
+
+        /* Authors */
+        .authors {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .author {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .author-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .author-info {
+            text-align: left;
+        }
+
+        .author-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .author-role {
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+
+        .affiliation {
+            color: var(--text-light);
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
+        }
+
+        .affiliation a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        /* Buttons */
+        .buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            transition: all 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* Container */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Sections */
+        section {
+            padding: 5rem 0;
+        }
+
+        section:nth-child(even) {
+            background: var(--bg-alt);
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 3rem;
+            color: var(--text);
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            margin: 1rem auto 0;
+            border-radius: 2px;
+        }
+
+        /* Video Section */
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto 2rem;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+        }
+
+        .video-container video {
+            width: 100%;
+            display: block;
+        }
+
+        .video-caption {
+            text-align: center;
+            color: var(--text-light);
+            font-size: 0.95rem;
+            margin-top: 1rem;
+        }
+
+        /* Abstract */
+        .abstract {
+            max-width: 800px;
+            margin: 0 auto;
+            font-size: 1.1rem;
+            color: var(--text);
+            text-align: justify;
+        }
+
+        .abstract p {
+            margin-bottom: 1.5rem;
+        }
+
+        .highlight {
+            background: linear-gradient(120deg, #dbeafe 0%, #e0e7ff 100%);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        /* Key Contributions */
+        .contributions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .contribution-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .contribution-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+            border-color: var(--primary);
+        }
+
+        .contribution-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #dbeafe, #e0e7ff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .contribution-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+            color: var(--text);
+        }
+
+        .contribution-card p {
+            font-size: 0.95rem;
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        /* Stats */
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 4rem;
+            flex-wrap: wrap;
+            margin: 3rem 0;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-top: 0.5rem;
+        }
+
+        /* Gallery */
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .gallery-item {
+            border-radius: 12px;
+            overflow: hidden;
+            background: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .gallery-item .caption {
+            padding: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        /* Videos Grid */
+        .videos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .video-item {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .video-item video {
+            width: 100%;
+            display: block;
+        }
+
+        .video-item .info {
+            padding: 1rem;
+        }
+
+        .video-item h4 {
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .video-item p {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        /* Hardware Section */
+        .hardware-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .hardware-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .hardware-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+            border-color: var(--primary);
+        }
+
+        .hardware-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .hardware-icon {
+            font-size: 1.5rem;
+        }
+
+        .hardware-header h3 {
+            font-size: 1.1rem;
+            flex: 1;
+        }
+
+        .hardware-tag {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .hardware-img {
+            margin: 1rem 0;
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--bg-alt);
+        }
+
+        .hardware-img img {
+            width: 100%;
+            height: 160px;
+            object-fit: contain;
+        }
+
+        .hardware-specs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .spec-item {
+            background: var(--bg-alt);
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+        }
+
+        .spec-label {
+            font-size: 0.7rem;
+            color: var(--text-light);
+            display: block;
+        }
+
+        .spec-value {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .hardware-desc {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        /* Architecture Section */
+        .architecture-block {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .arch-subtitle {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .arch-desc {
+            color: var(--text-light);
+            margin-bottom: 2rem;
+        }
+
+        .pipeline-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: var(--bg-alt);
+            border-radius: 12px;
+        }
+
+        .pipeline-node {
+            background: white;
+            padding: 1rem 1.25rem;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 140px;
+            border: 2px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .pipeline-node:hover {
+            transform: scale(1.05);
+        }
+
+        .pipeline-node.camera { border-color: #10b981; }
+        .pipeline-node.process { border-color: var(--primary); }
+        .pipeline-node.control { border-color: var(--secondary); }
+        .pipeline-node.motor { border-color: #f59e0b; }
+
+        .node-icon {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .node-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .node-desc {
+            font-size: 0.75rem;
+            color: var(--text-light);
+        }
+
+        .pipeline-arrow {
+            font-size: 1.5rem;
+            color: var(--text-light);
+            font-weight: 300;
+        }
+
+        .arch-image {
+            text-align: center;
+        }
+
+        .arch-image img {
+            max-width: 100%;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .img-caption {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-top: 0.75rem;
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .tech-layer {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--bg-alt);
+            border-radius: 8px;
+        }
+
+        .layer-title {
+            font-weight: 600;
+            font-size: 0.85rem;
+            min-width: 80px;
+            color: var(--text);
+        }
+
+        .layer-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .tech-tag {
+            background: white;
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            border: 1px solid var(--border);
+        }
+
+        .tech-tag.accent {
+            background: #dcfce7;
+            border-color: #86efac;
+            color: #166534;
+        }
+
+        .tech-tag.secondary {
+            background: #dbeafe;
+            border-color: #93c5fd;
+            color: #1e40af;
+        }
+
+        .tech-tag.dark {
+            background: #f3f4f6;
+            border-color: #d1d5db;
+            color: #374151;
+        }
+
+        .performance-highlight {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .perf-item {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .perf-comparison {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .perf-from {
+            background: #f1f5f9;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #64748b;
+        }
+
+        .perf-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 50%;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .perf-to {
+            background: linear-gradient(135deg, #10b981, #059669);
+            padding: 0.5rem 1.25rem;
+            border-radius: 8px;
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: white;
+        }
+
+        .perf-value {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .perf-label {
+            font-size: 0.95rem;
+            color: var(--text-light);
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+        }
+
+        .perf-badge {
+            display: inline-block;
+            background: #ecfdf5;
+            color: #059669;
+            padding: 0.35rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* References */
+        .references {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .reference {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 3px solid var(--primary);
+        }
+
+        .reference-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .reference-text {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--text);
+            color: white;
+            padding: 3rem 2rem;
+            text-align: center;
+        }
+
+        footer p {
+            margin-bottom: 0.5rem;
+            opacity: 0.8;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            nav ul {
+                display: none;
+            }
+
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero .subtitle {
+                font-size: 1.1rem;
+            }
+
+            .authors {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .stats {
+                gap: 2rem;
+            }
+
+            .stat-value {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="nav-container">
+            <div class="logo">🚗 草坪自动驾驶</div>
+            <ul>
+                <li><a href="#abstract">摘要</a></li>
+                <li><a href="#contributions">贡献</a></li>
+                <li><a href="#hardware">硬件</a></li>
+                <li><a href="#architecture">架构</a></li>
+                <li><a href="#demo">演示</a></li>
+                <li><a href="#gallery">图片</a></li>
+                <li><a href="#references">参考</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>面向草坪环境的小车自动驾驶技术研究</h1>
+            <p class="subtitle">基于扩散策略与BEV投影的自主探索与建图</p>
+            
+            <!-- 指导老师 -->
+            <div class="authors">
+                <div class="author">
+                    <div class="author-avatar">L</div>
+                    <div class="author-info">
+                        <div class="author-name">廖思宇</div>
+                        <div class="author-role">指导老师</div>
+                    </div>
+                </div>
+                <div class="author">
+                    <div class="author-avatar">Z</div>
+                    <div class="author-info">
+                        <div class="author-name">张成玮</div>
+                        <div class="author-role">技术指导</div>
+                    </div>
+                </div>
+                <div class="author">
+                    <div class="author-avatar">D</div>
+                    <div class="author-info">
+                        <div class="author-name">杜艺帆</div>
+                        <div class="author-role">技术指导</div>
+                    </div>
+                </div>
+            </div>
+            <!-- 项目成员 -->
+            <div class="authors">
+                <div class="author">
+                    <div class="author-avatar">L</div>
+                    <div class="author-info">
+                        <div class="author-name">廖俪霜</div>
+                        <div class="author-role">项目统筹</div>
+                    </div>
+                </div>
+                <div class="author">
+                    <div class="author-avatar">H</div>
+                    <div class="author-info">
+                        <div class="author-name">何申</div>
+                        <div class="author-role">技术研究</div>
+                    </div>
+                </div>
+                <div class="author">
+                    <div class="author-avatar">C</div>
+                    <div class="author-info">
+                        <div class="author-name">陈锦宇</div>
+                        <div class="author-role">软硬件开发</div>
+                    </div>
+                </div>
+                <div class="author">
+                    <div class="author-avatar">L</div>
+                    <div class="author-info">
+                        <div class="author-name">林泽</div>
+                        <div class="author-role">协同开发</div>
+                    </div>
+                </div>
+                <div class="author">
+                    <div class="author-avatar">H</div>
+                    <div class="author-info">
+                        <div class="author-name">胡书琨</div>
+                        <div class="author-role">材料整理</div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="affiliation">
+                <a href="https://www.sysu.edu.cn/" target="_blank">中山大学</a> · 大创项目 · 2025
+            </p>
+
+            <div class="buttons">
+                <a href="static/pdf/presentation.pdf" class="btn btn-primary" download>
+                    <i class="fas fa-download"></i> 下载PPT
+                </a>
+                <a href="#demo" class="btn btn-secondary">
+                    <i class="fas fa-play"></i> 观看演示
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Demo Video -->
+    <section id="demo">
+        <div class="container">
+            <h2 class="section-title">系统演示</h2>
+            <div class="video-container">
+                <video controls poster="static/img/1.jpg">
+                    <source src="static/video/intro.mp4" type="video/mp4">
+                    您的浏览器不支持视频播放
+                </video>
+            </div>
+            <p class="video-caption">小车在真实草坪环境中的自主导航与建图过程</p>
+            
+            <!-- 更多视频 -->
+            <h3 style="text-align: center; margin: 3rem 0 1.5rem; color: var(--text-light);">更多演示视频</h3>
+            <div class="videos-grid">
+                <div class="video-item">
+                    <video controls>
+                        <source src="static/video/1.mp4" type="video/mp4">
+                    </video>
+                    <div class="info">
+                        <h4>自主探索与建图</h4>
+                        <p>小车在未知环境中自主探索并构建地图</p>
+                    </div>
+                </div>
+                <div class="video-item">
+                    <video controls>
+                        <source src="static/video/2.mp4" type="video/mp4">
+                    </video>
+                    <div class="info">
+                        <h4>动态避障测试</h4>
+                        <p>实时感知并规避动态障碍物</p>
+                    </div>
+                </div>
+                <div class="video-item">
+                    <video controls>
+                        <source src="static/video/3.mp4" type="video/mp4">
+                    </video>
+                    <div class="info">
+                        <h4>全覆盖路径规划</h4>
+                        <p>基于BEV地图的全区域覆盖导航</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Abstract -->
+    <section id="abstract">
+        <div class="container">
+            <h2 class="section-title">项目摘要</h2>
+            <div class="abstract">
+                <p>
+                    本项目旨在开发一种基于<span class="highlight">纯视觉、扩散策略和BEV投影</span>的自主探索与建图框架，用于草坪环境下的自动驾驶小车。项目利用 <span class="highlight">YOLOv8</span> 和 <span class="highlight">NoMaD</span> 等先进算法，在保证低成本（仅使用RGB-D相机）的同时，实现高鲁棒性、高实时性的自主导航。
+                </p>
+                <p>
+                    经过严格实地验证，该系统在多个领域的应用效果优于传统方法，成功解决了传统SLAM在重复环境中定位失败、依赖电子围栏部署繁琐、以及深度学习模型在嵌入式平台推理延迟高等问题。
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Key Contributions -->
+    <section id="contributions">
+        <div class="container">
+            <h2 class="section-title">核心贡献</h2>
+            
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value">200ms</div>
+                    <div class="stat-label">推理延迟</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">20x</div>
+                    <div class="stat-label">加速比</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">0</div>
+                    <div class="stat-label">GPS/LiDAR依赖</div>
+                </div>
+            </div>
+
+            <div class="contributions">
+                <div class="contribution-card">
+                    <div class="contribution-icon">🧠</div>
+                    <h3>双路径特征提取</h3>
+                    <p>结合NoMaD扩散策略生成多样性轨迹，通过BEV验证确保安全导航</p>
+                </div>
+                <div class="contribution-card">
+                    <div class="contribution-icon">🎯</div>
+                    <h3>自适应空间注意力</h3>
+                    <p>YOLOv8-seg实现草坪/非草坪像素级分割，复杂光照下保持高鲁棒性</p>
+                </div>
+                <div class="contribution-card">
+                    <div class="contribution-icon">⚡</div>
+                    <h3>边缘端实时推理</h3>
+                    <p>通过TensorRT加速，将推理时间从4000ms降至200-300ms</p>
+                </div>
+                <div class="contribution-card">
+                    <div class="contribution-icon">🗺️</div>
+                    <h3>BEV可视化建图</h3>
+                    <p>鸟瞰视角提供全局地图与路径规划的三维可视化展示</p>
+                </div>
+                <div class="contribution-card">
+                    <div class="contribution-icon">💰</div>
+                    <h3>低成本硬件</h3>
+                    <p>仅使用RGB-D相机，无需昂贵的LiDAR或RTK-GPS</p>
+                </div>
+                <div class="contribution-card">
+                    <div class="contribution-icon">🌿</div>
+                    <h3>非结构化环境适应</h3>
+                    <p>纯视觉导航适应复杂草坪环境，无需电子围栏部署</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Hardware System -->
+    <section id="hardware">
+        <div class="container">
+            <h2 class="section-title">硬件系统</h2>
+            <p style="text-align: center; color: var(--text-light); margin-bottom: 3rem; max-width: 700px; margin-left: auto; margin-right: auto;">
+                本系统整合 Traxxas TRX4 车模、Intel D435 深度相机与 Jetson Orin Nano 主控，构建高性能移动机器人平台
+            </p>
+            
+            <div class="hardware-grid">
+                <!-- 车模 -->
+                <div class="hardware-card">
+                    <div class="hardware-header">
+                        <span class="hardware-icon">🚗</span>
+                        <h3>Traxxas TRX4</h3>
+                        <span class="hardware-tag">车模平台</span>
+                    </div>
+                    <div class="hardware-img">
+                        <img src="static/img/doc/image11.png" alt="TRX4车模侧视图">
+                    </div>
+                    <div class="hardware-specs">
+                        <div class="spec-item">
+                            <span class="spec-label">型号</span>
+                            <span class="spec-value">82034-4</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">电机</span>
+                            <span class="spec-value">1800KV 无刷</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">舵机</span>
+                            <span class="spec-value">大扭矩升级版</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">特点</span>
+                            <span class="spec-value">全地形适应</span>
+                        </div>
+                    </div>
+                    <p class="hardware-desc">T厂始建于1986年，以大脚车著名，质量可靠。车模具备良好的全地形适应能力，大尺寸设计为后续拓展提供充足空间。</p>
+                </div>
+
+                <!-- 摄像头 -->
+                <div class="hardware-card">
+                    <div class="hardware-header">
+                        <span class="hardware-icon">📷</span>
+                        <h3>Intel RealSense D435</h3>
+                        <span class="hardware-tag">深度相机</span>
+                    </div>
+                    <div class="hardware-img">
+                        <img src="static/img/doc/image15.png" alt="D435相机">
+                    </div>
+                    <div class="hardware-specs">
+                        <div class="spec-item">
+                            <span class="spec-label">深度FOV</span>
+                            <span class="spec-value">87°×58°</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">RGB分辨率</span>
+                            <span class="spec-value">1920×1080</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">深度范围</span>
+                            <span class="spec-value">0.2-10m</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">快门</span>
+                            <span class="spec-value">全局快门</span>
+                        </div>
+                    </div>
+                    <p class="hardware-desc">视野宽广，全局快门对强光环境有良好适应效果，适合户外作业。通过USB直接连接Jetson开发板。</p>
+                </div>
+
+                <!-- 主控 -->
+                <div class="hardware-card">
+                    <div class="hardware-header">
+                        <span class="hardware-icon">🖥️</span>
+                        <h3>Jetson Orin Nano</h3>
+                        <span class="hardware-tag">主控板</span>
+                    </div>
+                    <div class="hardware-img">
+                        <img src="static/img/doc/image21.png" alt="Jetson Orin Nano">
+                    </div>
+                    <div class="hardware-specs">
+                        <div class="spec-item">
+                            <span class="spec-label">AI算力</span>
+                            <span class="spec-value">40 TOPS</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">GPU</span>
+                            <span class="spec-value">1024 CUDA</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">内存</span>
+                            <span class="spec-value">8GB LPDDR5</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">功耗</span>
+                            <span class="spec-value">7-15W</span>
+                        </div>
+                    </div>
+                    <p class="hardware-desc">NVIDIA边缘AI计算平台，支持TensorRT加速，40PIN扩展接口，通过I2C连接PWM生成模块控制舵机。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- System Architecture -->
+    <section id="architecture">
+        <div class="container">
+            <h2 class="section-title">系统架构</h2>
+            
+            <!-- ViNT Pipeline -->
+            <div class="architecture-block">
+                <h3 class="arch-subtitle">🔄 ViNT 导航系统节点关系</h3>
+                <p class="arch-desc">基于 ViNT (Visual Navigation Transformer) 的端到端视觉导航系统，部署于 ROS2 环境</p>
+                
+                <div class="pipeline-diagram">
+                    <div class="pipeline-node camera">
+                        <div class="node-icon">📷</div>
+                        <div class="node-title">D435 相机</div>
+                        <div class="node-desc">RGB-D图像采集</div>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-node process">
+                        <div class="node-icon">🧠</div>
+                        <div class="node-title">Exploration</div>
+                        <div class="node-desc">图像处理与航路点生成</div>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-node control">
+                        <div class="node-icon">🎯</div>
+                        <div class="node-title">PD Controller</div>
+                        <div class="node-desc">目标点→动作指令</div>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-node motor">
+                        <div class="node-icon">⚙️</div>
+                        <div class="node-title">Motor Servo</div>
+                        <div class="node-desc">舵机电机控制</div>
+                    </div>
+                </div>
+
+                <div class="arch-image">
+                    <img src="static/img/doc/image38.png" alt="ViNT节点关系图">
+                    <p class="img-caption">ROS2 节点通信关系图：rqt_graph 可视化</p>
+                </div>
+            </div>
+
+            <!-- Software Stack -->
+            <div class="architecture-block">
+                <h3 class="arch-subtitle">📚 软件技术栈</h3>
+                <div class="tech-stack">
+                    <div class="tech-layer">
+                        <div class="layer-title">应用层</div>
+                        <div class="layer-items">
+                            <span class="tech-tag">ViNT</span>
+                            <span class="tech-tag">NoMaD</span>
+                            <span class="tech-tag">YOLOv8-seg</span>
+                            <span class="tech-tag">Cartographer</span>
+                        </div>
+                    </div>
+                    <div class="tech-layer">
+                        <div class="layer-title">推理加速</div>
+                        <div class="layer-items">
+                            <span class="tech-tag accent">TensorRT</span>
+                            <span class="tech-tag accent">CUDA 12</span>
+                            <span class="tech-tag accent">cuDNN</span>
+                        </div>
+                    </div>
+                    <div class="tech-layer">
+                        <div class="layer-title">中间件</div>
+                        <div class="layer-items">
+                            <span class="tech-tag secondary">ROS2 Humble</span>
+                            <span class="tech-tag secondary">librealsense</span>
+                        </div>
+                    </div>
+                    <div class="tech-layer">
+                        <div class="layer-title">系统层</div>
+                        <div class="layer-items">
+                            <span class="tech-tag dark">JetPack 6.0</span>
+                            <span class="tech-tag dark">Ubuntu 22.04</span>
+                            <span class="tech-tag dark">Linux 5.15</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance -->
+            <div class="performance-highlight">
+                <div class="perf-item">
+                    <div class="perf-value">200ms</div>
+                    <div class="perf-label">TensorRT 加速后推理延迟</div>
+                    <div class="perf-badge">20× 性能提升</div>
+                </div>
+                <div class="perf-item">
+                    <div class="perf-value">3×</div>
+                    <div class="perf-label">Waypoint 计算速度提升</div>
+                    <div class="perf-badge">实时导航</div>
+                </div>
+                <div class="perf-item">
+                    <div class="perf-value">5 Hz</div>
+                    <div class="perf-label">导航策略更新频率</div>
+                    <div class="perf-badge">满足实时性</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Gallery -->
+    <section id="gallery">
+        <div class="container">
+            <h2 class="section-title">项目展示</h2>
+            <div class="gallery">
+                <div class="gallery-item" onclick="window.open('static/img/1.jpg')">
+                    <img src="static/img/1.jpg" alt="草坪环境自主导航">
+                    <div class="caption">真实草坪环境下的自主导航测试</div>
+                </div>
+                <div class="gallery-item" onclick="window.open('static/img/2.jpg')">
+                    <img src="static/img/2.jpg" alt="障碍物避障">
+                    <div class="caption">复杂场景中的实时避障能力展示</div>
+                </div>
+                <div class="gallery-item" onclick="window.open('static/img/3.jpg')">
+                    <img src="static/img/3.jpg" alt="路径规划">
+                    <div class="caption">基于视觉感知的智能路径规划</div>
+                </div>
+                <div class="gallery-item" onclick="window.open('static/img/4.jpg')">
+                    <img src="static/img/4.jpg" alt="边界检测">
+                    <div class="caption">草坪边界的精准检测与识别</div>
+                </div>
+                <div class="gallery-item" onclick="window.open('static/img/5.jpg')">
+                    <img src="static/img/5.jpg" alt="硬件平台">
+                    <div class="caption">搭载RGB-D相机的自动驾驶小车平台</div>
+                </div>
+                <div class="gallery-item" onclick="window.open('static/img/6.jpg')">
+                    <img src="static/img/6.jpg" alt="BEV建图流程">
+                    <div class="caption">BEV鸟瞰视角建图流程示意</div>
+                </div>
+                <div class="gallery-item" onclick="window.open('static/img/7.jpg')">
+                    <img src="static/img/7.jpg" alt="TensorRT加速对比">
+                    <div class="caption">TensorRT加速优化前后效果对比</div>
+                </div>
+                <div class="gallery-item" onclick="window.open('static/img/8.jpg')">
+                    <img src="static/img/8.jpg" alt="YOLOv8语义分割">
+                    <div class="caption">YOLOv8-seg语义分割结果可视化</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- References -->
+    <section id="references">
+        <div class="container">
+            <h2 class="section-title">参考文献</h2>
+            <div class="references">
+                <div class="reference">
+                    <span class="reference-num">1</span>
+                    <span class="reference-text">Shah D, Sridhar A, Bber A, et al. ViNT: A Foundation Model for Visual Navigation. CoRL 2023.</span>
+                </div>
+                <div class="reference">
+                    <span class="reference-num">2</span>
+                    <span class="reference-text">Sridhar A, Shah D, Glossop C, et al. NoMaD: Goal Masked Diffusion Policies for Navigation and Exploration. ICRA 2024: 63-70.</span>
+                </div>
+                <div class="reference">
+                    <span class="reference-num">3</span>
+                    <span class="reference-text">Jocher G, Chaurasia A, Qiu J. Ultralytics YOLOv8 (Version 8.0.0). Zenodo, 2023.</span>
+                </div>
+                <div class="reference">
+                    <span class="reference-num">4</span>
+                    <span class="reference-text">Hess W, Kohler D, Rapp H, et al. Real-Time Loop Closure in 2D LIDAR SLAM. ICRA 2016. (Cartographer)</span>
+                </div>
+                <div class="reference">
+                    <span class="reference-num">5</span>
+                    <span class="reference-text">NVIDIA. TensorRT: High-Performance Deep Learning Inference. 2024.</span>
+                </div>
+                <div class="reference">
+                    <span class="reference-num">6</span>
+                    <span class="reference-text">Intel RealSense D400 Series Product Family Datasheet. Intel Corporation, 2023.</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>© 2025 中山大学 · 大创项目</p>
+        <p>联系方式: <a href="mailto:zhangchw29@mail2.sysu.edu.cn">zhangchw29@mail2.sysu.edu.cn</a></p>
+    </footer>
+
+    <!-- Smooth Scroll -->
+    <script>
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
