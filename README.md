@@ -23,7 +23,7 @@
 2. 进入 Settings → Pages
 3. Source 选择 `Deploy from a branch`
 4. Branch 选择 `main` / `root`
-5. 保存后访问 `https://ystkc.github.io/Carla-Demo/`
+5. 保存后访问 `https://s-team-git.github.io/AutoLawnCar/`
 
 ## 📁 项目结构
 
